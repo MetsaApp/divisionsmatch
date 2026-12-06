@@ -122,19 +122,36 @@ func TestSharesPointsOnLevelTimes(t *testing.T) {
 }
 
 func TestDrawOnThirds(t *testing.T) {
-	const classH14B = "H14B"
-	runners := []dm.Runner{
-		ok(alpha, classH14B, "A1", 20*60),
-		ok(beta, classH14B, "B1", 20*60),
-		ok(beta, classH14B, "B2", 20*60),
-		ok(alpha, classH14B, "A2", 21*60),
+	var runners []dm.Runner
+	add := func(class, first, second string) {
+		runners = append(runners,
+			ok(first, class, "1", 20*60), ok(second, class, "2", 20*60), ok(second, class, "3", 20*60),
+			ok(first, class, "4", 21*60))
 	}
-	m := rulebook(t).Compute(twoClubs("3. division"), runners).Divisions[0].Matches[0]
+	add("D14B", alpha, beta)
+	add("D20B", alpha, beta)
+	add("H14B", beta, alpha)
+	add("H20B", beta, alpha)
+	d := rulebook(t).Compute(twoClubs("3. division"), runners).Divisions[0]
+
 	front := (2.0 + 2 + 1) / 3
-	near(t, front+1, m.HomeScore, "H14B scale {2, 2, 1, 1}: three level at the front, then A2")
-	near(t, front+front, m.AwayScore)
-	equal(t, 0, m.HomePoints, "2.67 against 3.33")
-	equal(t, 2, m.AwayPoints)
+	ahead, behind := [2]float64{front + 1, front + front}, [2]float64{front + front, front + 1}
+	scores := map[string][2]float64{}
+	for _, g := range d.Groups {
+		scores[g.Name] = g.Scores[0]
+	}
+	equal(t, map[string][2]float64{"D14B": ahead, "D20B": ahead, "H14B": behind, "H20B": behind}, scores,
+		"scale {2, 2, 1, 1}: three level at the front share 2+2+1, then the fourth runner takes 1")
+
+	home, away := 0.0, 0.0
+	for _, s := range [][2]float64{ahead, ahead, behind, behind} {
+		home, away = home+s[0], away+s[1]
+	}
+	must(t, home != away, "in float64 the sums of the thirds differ, so the draw rests on the score margin")
+	near(t, 12, d.Matches[0].HomeScore, "8/3 + 8/3 + 10/3 + 10/3")
+	near(t, 12, d.Matches[0].AwayScore, "10/3 + 10/3 + 8/3 + 8/3")
+	equal(t, 1, d.Matches[0].HomePoints, "a draw is a point each")
+	equal(t, 1, d.Matches[0].AwayPoints)
 }
 
 func TestRunningGroupCountsOnce(t *testing.T) {
