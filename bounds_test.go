@@ -12,8 +12,6 @@ func running(club, name string) dm.Runner {
 	return dm.Runner{Name: name, Club: club, Class: classH21, Status: dm.StatusRunning}
 }
 
-// Alpha leads 15-6 in H21 with one Beta runner out. If that runner wins,
-// the scale gives Beta 8+5 and Alpha 7+6: 13-13, so a draw is still on.
 func TestBoundsDrawStillPossible(t *testing.T) {
 	runners := []dm.Runner{
 		ok(alpha, classH21, "A1", 30*60),
@@ -23,19 +21,17 @@ func TestBoundsDrawStillPossible(t *testing.T) {
 	}
 	d := rulebook(t).Compute(twoClubs("1. division"), runners).Divisions[0]
 	m := d.Matches[0]
-	near(t, 15, m.HomeScore, "home now")
-	near(t, 6, m.AwayScore, "away now")
-	near(t, 15, m.HomeBest, "home best: the Beta runner fails")
-	near(t, 13, m.HomeWorst, "home worst: the Beta runner wins")
-	near(t, 13, m.AwayBest, "away best")
-	near(t, 6, m.AwayWorst, "away worst")
-	equal(t, false, m.Decided, "a draw is still possible")
+	near(t, 8+7, m.HomeScore, "home now: A1 8, A2 7")
+	near(t, 6, m.AwayScore, "away now: B1 6")
+	near(t, 8+7, m.HomeBest, "home best: B2 fails")
+	near(t, 7+6, m.HomeWorst, "home worst: B2 wins, so B2 8, A1 7, A2 6, B1 5")
+	near(t, 8+5, m.AwayBest, "away best: B2 wins")
+	near(t, 6, m.AwayWorst, "away worst: B2 fails")
+	equal(t, false, m.Decided, "13-13 if B2 wins: a draw is still possible")
 	equal(t, 0, d.Standing[0].Running, "alpha has nobody out")
 	equal(t, 1, clubLine(d, beta).Running, "beta has one out")
 }
 
-// With a third Alpha runner ahead of Beta's first, the best Beta can do
-// is 8+4 against 7+6+5: Alpha has won whatever happens.
 func TestBoundsDecided(t *testing.T) {
 	runners := []dm.Runner{
 		ok(alpha, classH21, "A1", 30*60),
@@ -45,9 +41,9 @@ func TestBoundsDecided(t *testing.T) {
 		running(beta, "B2"),
 	}
 	m := rulebook(t).Compute(twoClubs("1. division"), runners).Divisions[0].Matches[0]
-	near(t, 18, m.HomeWorst, "home worst")
-	near(t, 12, m.AwayBest, "away best")
-	equal(t, true, m.Decided)
+	near(t, 7+6+5, m.HomeWorst, "home worst: B2 wins, so B2 8, A1 7, A2 6, A3 5, B1 4")
+	near(t, 8+4, m.AwayBest, "away best: B2 wins")
+	equal(t, true, m.Decided, "18 against 12 at best: Alpha has won whatever happens")
 }
 
 func TestBoundsAllFinished(t *testing.T) {

@@ -92,10 +92,6 @@ func TestPointsByFinishingOrder(t *testing.T) {
 	equal(t, 0, d.Standing[1].MatchPoints)
 }
 
-// Runners on one time share the points the scale gave them, whichever club
-// they run for: three level at the front of D21 take 8, 7 and 6 between
-// them, 7 each. The rulebook reads times as a result list prints them, in
-// whole seconds; a caller with tenths drops them before it calls.
 func TestSharesPointsOnLevelTimes(t *testing.T) {
 	runners := []dm.Runner{
 		ok(alpha, classD21, "A1", 40*60),
@@ -111,7 +107,9 @@ func TestSharesPointsOnLevelTimes(t *testing.T) {
 	for _, r := range g.Rows {
 		points[r.Name] = r.Points[0]
 	}
-	equal(t, map[string]float64{"A1": 7, "B1": 7, "B2": 7, "A2": 5, "A3": 3.5, "B3": 3.5}, points)
+	front, back := (8+7+6)/3.0, (4+3)/2.0
+	equal(t, map[string]float64{"A1": front, "B1": front, "B2": front, "A2": 5, "A3": back, "B3": back}, points,
+		"runners on one time share the points the scale gave them, whichever club they run for")
 	near(t, 7+5+3.5, d.Matches[0].HomeScore)
 	near(t, 7+7+3.5, d.Matches[0].AwayScore)
 	equal(t, 0, d.Matches[0].HomePoints)
@@ -123,9 +121,6 @@ func TestSharesPointsOnLevelTimes(t *testing.T) {
 	equal(t, 5, g.Rows[5].Place, "one time is one place")
 }
 
-// A draw is a point each. With the scale {2, 2, 1, 1} of H14B, three
-// level at the front share (2 + 2 + 1) / 3, which is no whole number, and
-// the two scores are still read as equal.
 func TestDrawOnThirds(t *testing.T) {
 	const classH14B = "H14B"
 	runners := []dm.Runner{
@@ -135,8 +130,9 @@ func TestDrawOnThirds(t *testing.T) {
 		ok(alpha, classH14B, "A2", 21*60),
 	}
 	m := rulebook(t).Compute(twoClubs("3. division"), runners).Divisions[0].Matches[0]
-	near(t, 5.0/3+1, m.HomeScore)
-	near(t, 10.0/3, m.AwayScore)
+	front := (2.0 + 2 + 1) / 3
+	near(t, front+1, m.HomeScore, "H14B scale {2, 2, 1, 1}: three level at the front, then A2")
+	near(t, front+front, m.AwayScore)
 	equal(t, 0, m.HomePoints, "2.67 against 3.33")
 	equal(t, 2, m.AwayPoints)
 }
@@ -160,10 +156,6 @@ func TestRunningGroupCountsOnce(t *testing.T) {
 	equal(t, [][2]float64{{10, 5}}, g.Scores)
 }
 
-// A club that did not turn up loses every match on a walkover: its
-// runners score nothing, the club it failed to meet takes two points on
-// half the score its runners earn among themselves. Alpha alone in H21
-// takes 8, 7, 6, 5 = 26, halved to 13.
 func TestAbsentClub(t *testing.T) {
 	cfg := dm.Config{Divisions: []dm.Division{
 		{Name: "2. division", Clubs: []string{alpha, beta, gamma}, Absent: []string{gamma}},
@@ -181,7 +173,8 @@ func TestAbsentClub(t *testing.T) {
 	}
 	d := rulebook(t).Compute(cfg, runners).Divisions[0]
 	must(t, len(d.Matches) == 3)
-	equal(t, [][2]float64{{20, 15}, {13, 0}, {10.5, 0}}, d.Groups[0].Scores)
+	equal(t, [][2]float64{{8 + 5 + 4 + 3, 7 + 6 + 2}, {(8 + 7 + 6 + 5) / 2.0, 0}, {(8 + 7 + 6) / 2.0, 0}},
+		d.Groups[0].Scores, "a walkover is half the score the club's runners earn among themselves")
 	equal(t, []int{2, 2, 2}, []int{d.Matches[0].HomePoints, d.Matches[1].HomePoints, d.Matches[2].HomePoints})
 	equal(t, []int{0, 0, 0}, []int{d.Matches[0].AwayPoints, d.Matches[1].AwayPoints, d.Matches[2].AwayPoints})
 	equal(t, true, d.Matches[1].AwayAbsent)
@@ -204,19 +197,6 @@ func TestAbsentClub(t *testing.T) {
 	equal(t, true, d.Standing[2].Absent)
 }
 
-// Clubs level on match points are separated by the score each took in the
-// matches between them, not by their score over every match. Alpha beats
-// all three; Beta, Gamma and Delta beat one another round in a circle on
-// three groups, each the home ground of one pair:
-//
-//	H16 (4 3 2 1): A1 B1 B2 A2 C1 C2            Beta beats Gamma 7-3
-//	D50 (6..1):    A A A C C C D D D            Gamma beats Delta 15-6
-//	H50 (6..1):    A D D D B B B A A            Delta beats Beta 15-6
-//
-// Over the three groups Beta beats Gamma 22-18, Gamma beats Delta 22-21
-// and Delta beats Beta 30-13. Among the three, Delta took 51, Gamma 40 and
-// Beta 35, so that is the order, although Beta's score over every match
-// (52, with 17 against Alpha) beats Gamma's (49).
 func TestStandingTiedOnMutualScore(t *testing.T) {
 	cfg := dm.Config{Divisions: []dm.Division{{Name: "1. division", Clubs: []string{alpha, beta, gamma, delta}}}}
 	var runners []dm.Runner
@@ -252,15 +232,13 @@ func TestStandingTiedOnMutualScore(t *testing.T) {
 		equal(t, true, s.Tied)
 		equal(t, 0, len(s.Placements), "the mutual score separated them")
 	}
-	near(t, 51, d.Standing[1].TiedScore)
-	near(t, 40, d.Standing[2].TiedScore)
-	near(t, 35, d.Standing[3].TiedScore)
-	near(t, 52, d.Standing[3].ScoreFor)
+	near(t, 30+21, d.Standing[1].TiedScore, "Delta: 30 against Beta, 21 against Gamma")
+	near(t, 18+22, d.Standing[2].TiedScore, "Gamma: 18 against Beta, 22 against Delta")
+	near(t, 22+13, d.Standing[3].TiedScore, "Beta: 22 against Gamma, 13 against Delta")
+	near(t, 17+22+13, d.Standing[3].ScoreFor, "Beta's score over every match")
+	near(t, 9+18+22, d.Standing[2].ScoreFor, "Gamma's is lower, but the mutual score ranks Gamma above Beta")
 }
 
-// Two clubs that draw their one match are level on points and on mutual
-// score by definition, so the groups decide: Alpha has the best runner in
-// two of the three groups, Beta in one.
 func TestStandingTiedOnBestRunners(t *testing.T) {
 	runners := []dm.Runner{
 		ok(alpha, classH16, "A", 10*60), ok(beta, classH16, "B", 11*60),
@@ -276,10 +254,10 @@ func TestStandingTiedOnBestRunners(t *testing.T) {
 	equal(t, 1, m.AwayPoints)
 	must(t, len(d.Standing) == 2)
 	equal(t, alpha, d.Standing[0].Club)
-	equal(t, []dm.Placement{{Place: 1, Count: 2}}, d.Standing[0].Placements)
+	equal(t, []dm.Placement{{Place: 1, Count: 2}}, d.Standing[0].Placements, "Alpha has the best runner in H16 and H21")
 	equal(t, beta, d.Standing[1].Club)
-	equal(t, []dm.Placement{{Place: 1, Count: 1}}, d.Standing[1].Placements)
-	equal(t, true, d.Standing[0].Tied)
+	equal(t, []dm.Placement{{Place: 1, Count: 1}}, d.Standing[1].Placements, "Beta has the best runner in D50")
+	equal(t, true, d.Standing[0].Tied, "a drawn match is level on mutual score too")
 	near(t, 22, d.Standing[0].TiedScore)
 }
 

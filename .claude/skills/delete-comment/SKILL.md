@@ -30,7 +30,7 @@ Read each comment with the code around it. Read the README too: a comment that r
 
 When unsure between tautology and decision record, ask: would a careful reader of the code make the wrong change without it? If yes, it is a decision record.
 
-A test comment that works out an expected number by hand (for example "8+5 against 7+6") is none of these. Prefer to move the arithmetic into the code (`want := 8.0 + 5`) and delete the comment. If that is a bigger change than the task, leave it: the ratchet holds it.
+A test comment that works out an expected number by hand (for example "8+5 against 7+6") is none of these. Move the arithmetic into the code (`near(t, 8+5, got, "B2 wins: B2 8, B1 5")`) and the reason into the assertion message, then delete the comment. Check that every expression gives the number the test had before.
 
 Write the table of every comment, its category and action into the pull request description.
 
