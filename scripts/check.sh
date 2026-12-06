@@ -28,6 +28,9 @@ export GOTOOLCHAIN="go$(sed -n 's/^go //p' go.mod)"
 step "golangci-lint run ($golangci_version)"
 go run "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$golangci_version" run --allow-serial-runners ./...
 
+step "comment ratchet (docs/adr/0007-no-code-comments.md)"
+go run ./internal/commentlint
+
 step "go build ./..."
 go build ./...
 step "go vet ./..."

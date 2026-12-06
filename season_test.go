@@ -6,8 +6,6 @@ import (
 	dm "github.com/MetsaApp/divisionsmatch"
 )
 
-// A club that was in one round only has a zero line for the other, and
-// its totals are those of the round it was in.
 func TestSeasonClubInOneRound(t *testing.T) {
 	t.Parallel()
 	round := func(home, away string, hs, as float64, hp, ap int) dm.DivisionResult {

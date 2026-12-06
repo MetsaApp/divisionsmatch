@@ -5,28 +5,21 @@ import (
 	"slices"
 )
 
-// The ranking below is the part of a result list the divisionsmatch needs:
-// who is placed, on which time, and in which order. A row's section comes
-// first, then the order inside it.
-
-// section is the part of a result list a row belongs to.
 type section int
 
 const (
-	sectionFinished section = iota // OK by time, then out of competition, then no timing.
-	sectionRunning                 // No final result yet, by name.
-	sectionFailed                  // MP, DNF, DSQ, OT, then name.
-	sectionAbsent                  // DNS, cancelled, not competing, then name.
+	sectionFinished section = iota
+	sectionRunning
+	sectionFailed
+	sectionAbsent
 )
 
-// Sub-orders of the finished section.
 const (
 	rankFirst = iota
 	rankMiddle
 	rankLast
 )
 
-// ranked is a runner placed in the division's result list of one group.
 type ranked struct {
 	Runner
 
@@ -36,16 +29,12 @@ type ranked struct {
 	time    int
 }
 
-// indexed is a runner with its position in the caller's slice, which the
-// result carries back so the caller can find its own row.
 type indexed struct {
 	Runner
 
 	index int
 }
 
-// rank orders runners as a result list does and places the finished ones:
-// equal times share a place and the next place skips accordingly.
 func rank(runners []indexed) []ranked {
 	rows := make([]ranked, 0, len(runners))
 	for _, r := range runners {
@@ -97,8 +86,6 @@ func sectionOf(s Status) section {
 	return sectionRunning
 }
 
-// finishedRank orders the finished section: placed rows by time, then
-// out of competition rows with a time, then rows without one.
 func finishedRank(r ranked) int {
 	switch {
 	case r.time == 0:

@@ -17,49 +17,26 @@ import (
 	dm "github.com/MetsaApp/divisionsmatch"
 )
 
-// A golden race is a real competition with its official result: a folder
-// in testdata with the result list as IOF XML, the text of the official
-// printouts, and a race.yml that names the
-// divisions and holds the standing and match scores copied by hand from
-// the printouts. Every folder with a race.yml is a test, so a new race
-// needs no Go.
-//
-// The test never reads a runner's name: rows are matched by club, class
-// and time, so the names can be anything.
-
-// goldenRace is a race.yml.
 type goldenRace struct {
 	Results   string           `yaml:"results"`
 	Divisions []goldenDivision `yaml:"divisions"`
 }
 
 type goldenDivision struct {
-	Name     string `yaml:"name"`
-	Official string `yaml:"official"`
-	// Clubs are in match order.
-	Clubs []goldenClub `yaml:"clubs"`
-	// Standing and Matches are copied by hand from the printout.
-	Standing []goldenStanding `yaml:"standing"`
-	Matches  [][2]float64     `yaml:"matches"`
-	// Transcribed is set when the official file is a hand transcription
-	// of a scanned printout: the summary pages only, without runner rows.
-	Transcribed bool `yaml:"transcribed"`
-	// Before is the division's earlier rounds of the season, in order.
-	// The printout's season standing is checked against them and this
-	// round together.
-	Before []goldenRound `yaml:"before"`
+	Name        string           `yaml:"name"`
+	Official    string           `yaml:"official"`
+	Clubs       []goldenClub     `yaml:"clubs"`
+	Standing    []goldenStanding `yaml:"standing"`
+	Matches     [][2]float64     `yaml:"matches"`
+	Transcribed bool             `yaml:"transcribed"`
+	Before      []goldenRound    `yaml:"before"`
 }
 
-// goldenRound is a division of another golden race, by its folder and
-// the division's name there.
 type goldenRound struct {
 	Race     string `yaml:"race"`
 	Division string `yaml:"division"`
 }
 
-// goldenClub is a club as the result list names it and as the official
-// printout names it: the printout uses the federation's club names, which
-// are not always the timing software's.
 type goldenClub struct {
 	Name    string `yaml:"name"`
 	Printed string `yaml:"printed"`
@@ -72,10 +49,6 @@ type goldenStanding struct {
 	MatchPoints  int     `yaml:"match_points"`
 }
 
-// TestGoldenRaces decides every golden race from its result list and
-// compares the result with the official printouts: every standing line,
-// every match score, every cell of the group-by-match grid, and every
-// runner row's place and points.
 func TestGoldenRaces(t *testing.T) {
 	files, err := filepath.Glob(filepath.Join("testdata", "*", "race.yml"))
 	if err != nil {
@@ -110,8 +83,6 @@ func testGoldenRace(t *testing.T, file string) {
 	}
 }
 
-// computeRace decides every division of a golden race from its result
-// list.
 func computeRace(t *testing.T, dir string, race goldenRace, rb *dm.Rulebook) dm.Result {
 	t.Helper()
 	res := rb.Compute(raceConfig(race), raceRunners(t, dir, race))
@@ -119,8 +90,6 @@ func computeRace(t *testing.T, dir string, race goldenRace, rb *dm.Rulebook) dm.
 	return res
 }
 
-// raceConfig is a golden race's divisions, the clubs under the result
-// list's names.
 func raceConfig(race goldenRace) dm.Config {
 	cfg := dm.Config{}
 	for _, g := range race.Divisions {
@@ -133,7 +102,6 @@ func raceConfig(race goldenRace) dm.Config {
 	return cfg
 }
 
-// raceRunners reads a golden race's result list.
 func raceRunners(t *testing.T, dir string, race goldenRace) []dm.Runner {
 	t.Helper()
 	xmlFile, err := os.Open(filepath.Join(dir, race.Results))
@@ -149,8 +117,6 @@ func raceRunners(t *testing.T, dir string, race goldenRace) []dm.Runner {
 	return runnersOf(doc.ResultList)
 }
 
-// roundsBefore computes the division's earlier rounds from their golden
-// races, with the clubs under their printed names.
 func roundsBefore(t *testing.T, g goldenDivision, rb *dm.Rulebook) []dm.DivisionResult {
 	t.Helper()
 	var out []dm.DivisionResult
@@ -164,9 +130,6 @@ func roundsBefore(t *testing.T, g goldenDivision, rb *dm.Rulebook) []dm.Division
 	return out
 }
 
-// printedNames renames the clubs of a decided division to their printed
-// names, the names a club has in every round of the season. The result
-// list names a club differently from race to race.
 func printedNames(d dm.DivisionResult, g goldenDivision) dm.DivisionResult {
 	names := map[string]string{}
 	for _, c := range g.Clubs {
@@ -193,8 +156,6 @@ func printedNames(d dm.DivisionResult, g goldenDivision) dm.DivisionResult {
 	return d
 }
 
-// readRace reads a race.yml, with a club's printed name defaulting to its
-// name.
 func readRace(t *testing.T, file string) goldenRace {
 	t.Helper()
 	raw, err := os.ReadFile(file)
@@ -218,22 +179,15 @@ func readRace(t *testing.T, file string) goldenRace {
 	return race
 }
 
-// printout is what the test reads from an official printout, with the
-// clubs under the result list's names.
 type printout struct {
 	standing []goldenStanding
 	matches  []printedMatch
-	// grid is each group's score per match, Ialt the totals.
-	grid map[string][][2]float64
-	ialt [][2]float64
-	rows []printedRow
-	// season is the standing table at the top, printed club names.
-	season []seasonLine
+	grid     map[string][][2]float64
+	ialt     [][2]float64
+	rows     []printedRow
+	season   []seasonLine
 }
 
-// seasonLine is a row of the season standing table: the club's score,
-// score against and match points per round, the totals, and the
-// tie-break comment.
 type seasonLine struct {
 	club    string
 	rounds  [][3]float64
@@ -248,11 +202,9 @@ type printedMatch struct {
 
 type printedRow struct {
 	group, club, class string
-	// place and time are 0 for a runner without a place; status is then
-	// the printout's word for why.
-	place, time int
-	status      string
-	points      []float64
+	place, time        int
+	status             string
+	points             []float64
 }
 
 var (
@@ -266,9 +218,7 @@ var (
 	reUnplaced       = regexp.MustCompile(`^\s+(.*?)\s+(Fejlst|Ej start|Ej slut|Disk|Maxtid)\s*$`)
 	reSeason         = regexp.MustCompile(`^\|\s*\d+\s*\|(.*)\|\s*$`)
 	reScorePair      = regexp.MustCompile(`^(\d+(?:\.\d)?)\s*-\s*(\d+(?:\.\d)?)$`)
-	// reThisRound starts the block of the round the printout is for; the
-	// blocks of earlier rounds come before it.
-	reThisRound = regexp.MustCompile(`^Divisionsmatch \(`)
+	reThisRound      = regexp.MustCompile(`^Divisionsmatch \(`)
 )
 
 func parsePrintout(t *testing.T, text string, g goldenDivision, rb *dm.Rulebook) printout {
@@ -283,7 +233,6 @@ func parsePrintout(t *testing.T, text string, g goldenDivision, rb *dm.Rulebook)
 		case !thisRound && reSeason.MatchString(line):
 			p.season = append(p.season, parseSeasonLine(t, reSeason.FindStringSubmatch(line)[1]))
 		case !thisRound:
-			// An earlier round's block: the season test covers it.
 		case reStandingHeader.MatchString(line):
 			inStanding = true
 		case inStanding && strings.TrimSpace(line) == "":
@@ -330,9 +279,6 @@ func parsePrintout(t *testing.T, text string, g goldenDivision, rb *dm.Rulebook)
 	return p
 }
 
-// parseSeasonLine reads the cells of a season standing row after the
-// place: the club, a score pair and match points per round, the same for
-// the totals, and the comment.
 func parseSeasonLine(t *testing.T, cells string) seasonLine {
 	t.Helper()
 	parts := strings.Split(cells, "|")
@@ -351,8 +297,6 @@ func parseSeasonLine(t *testing.T, cells string) seasonLine {
 	return line
 }
 
-// checkSeason compares the season standing with the printout's table:
-// order, every round's numbers, the totals, and the tie-break comment.
 func checkSeason(t *testing.T, want []seasonLine, got dm.Season) {
 	t.Helper()
 	must(t, len(want) == len(got.Standing), "season lines")
@@ -369,8 +313,6 @@ func checkSeason(t *testing.T, want []seasonLine, got dm.Season) {
 	}
 }
 
-// seasonComment is the printout's comment for a tie-break: the mutual
-// score in brackets, then the counts of best placements, "(152), 16 1. pl".
 func seasonComment(s dm.ClubStanding) string {
 	var parts []string
 	if s.Tied {
@@ -382,8 +324,6 @@ func seasonComment(s dm.ClubStanding) string {
 	return strings.Join(parts, ", ")
 }
 
-// checkTranscription holds the hand-transcribed numbers against the
-// printout they were transcribed from.
 func checkTranscription(t *testing.T, g goldenDivision, p printout) {
 	t.Helper()
 	equal(t, g.Standing, p.standing, "the transcribed standing is the printout's")
@@ -411,8 +351,6 @@ func checkDivision(t *testing.T, g goldenDivision, p printout, d dm.DivisionResu
 		equal(t, p.matches[i].home+" - "+p.matches[i].away, m.Home+" - "+m.Away, "match order ", i+1)
 		equal(t, g.Matches[i], [2]float64{m.HomeScore, m.AwayScore}, "match ", i+1)
 	}
-	// The grid has every rulebook group; a group the division has no
-	// runner in is 0-0 in every match.
 	must(t, len(p.grid) == len(rb.Groups), "the grid lists every rulebook group")
 	scores := map[string][][2]float64{}
 	for _, gr := range d.Groups {
@@ -440,10 +378,6 @@ func checkDivision(t *testing.T, g goldenDivision, p printout, d dm.DivisionResu
 	return n
 }
 
-// checkRows matches every printed runner row to one row of the result
-// by group, club, class and time, and compares place and points. A
-// runner's points are printed in the matches of their club only, so the
-// printed numbers are read against those matches in order.
 func checkRows(t *testing.T, p printout, d dm.DivisionResult) int {
 	t.Helper()
 	type key struct{ group, club, class, status string }
@@ -492,8 +426,6 @@ func checkRows(t *testing.T, p printout, d dm.DivisionResult) int {
 	return len(p.rows)
 }
 
-// checkPoints compares a row's points in its club's matches with the
-// printed numbers, and checks it took none in the other matches.
 func checkPoints(t *testing.T, row printedRow, got dm.GroupRow, matches []dm.Match) {
 	t.Helper()
 	var printed []float64
@@ -511,9 +443,6 @@ func checkPoints(t *testing.T, row printedRow, got dm.GroupRow, matches []dm.Mat
 	equal(t, want, printed, "points of ", fmt.Sprintf("%+v", row))
 }
 
-// printedStatus is the printout's word for a row without a place, and
-// empty for a placed row. The class is left out of the key for those
-// rows, so it is blanked here too.
 func printedStatus(r dm.GroupRow) string {
 	if r.Place > 0 {
 		return ""
@@ -545,7 +474,6 @@ func clubByPrinted(t *testing.T, g goldenDivision, printed string) string {
 	return ""
 }
 
-// matchClubs reads "home - away" with the printed club names.
 func matchClubs(t *testing.T, g goldenDivision, pair string) (string, string) {
 	t.Helper()
 	for _, h := range g.Clubs {
@@ -559,15 +487,15 @@ func matchClubs(t *testing.T, g goldenDivision, pair string) (string, string) {
 	return "", ""
 }
 
-// clubInRow finds the club in a runner row, where the printout cuts the
-// club's name to 15 characters.
+const printedClubWidth = 15
+
 func clubInRow(t *testing.T, g goldenDivision, text string) string {
 	t.Helper()
 	found := ""
 	for _, c := range g.Clubs {
 		cut := []rune(c.Printed)
-		if len(cut) > 15 {
-			cut = cut[:15]
+		if len(cut) > printedClubWidth {
+			cut = cut[:printedClubWidth]
 		}
 		if strings.Contains(text, string(cut)) {
 			must(t, found == "", "two clubs in row ", text)

@@ -6,12 +6,6 @@ import (
 	dm "github.com/MetsaApp/divisionsmatch"
 )
 
-// The divisionsmatch is read through Compute, the one door: the config
-// names the divisions and the groups, the rows are the competition's, and
-// what comes out is every division's standing, its matches and its groups
-// with the points each runner took in each match. The expected numbers
-// are worked by hand from the rulebook, never from the code.
-
 const (
 	alpha = "Alpha OK"
 	beta  = "Beta OK"
@@ -25,7 +19,6 @@ const (
 	classD50 = "D50-"
 )
 
-// ok is a finished runner with a time in whole seconds.
 func ok(club, class, name string, seconds int) dm.Runner {
 	return dm.Runner{Name: name, Club: club, Class: class, Status: dm.StatusOK, Time: seconds}
 }
@@ -43,11 +36,6 @@ func rulebook(t *testing.T) *dm.Rulebook {
 	return rb
 }
 
-// H21 scores eight runners, four per club at most, 8 down to 1 in the
-// order the scoring runners finish. A fifth runner of a club takes nothing
-// and holds no place on the scale, so the other club's next runner takes
-// the point after the one last given. A runner without a result and a
-// runner still out take nothing.
 func TestPointsByFinishingOrder(t *testing.T) {
 	runners := []dm.Runner{
 		ok(alpha, classH21, "A1", 30*60),
@@ -153,9 +141,6 @@ func TestDrawOnThirds(t *testing.T) {
 	equal(t, 2, m.AwayPoints)
 }
 
-// Runners entered as a running group carry its name in brackets, and only
-// the fastest of them counts: the second takes nothing and holds no place
-// on the scale, like a runner past the cap, and the row says so.
 func TestRunningGroupCountsOnce(t *testing.T) {
 	runners := []dm.Runner{
 		ok(alpha, classH50, "Ann [g1]", 50*60),
@@ -298,10 +283,6 @@ func TestStandingTiedOnBestRunners(t *testing.T) {
 	near(t, 22, d.Standing[0].TiedScore)
 }
 
-// The tie-breaks are the rulebook's, in its order. A rulebook that lists
-// only the best runners decides the circle of the mutual score test on
-// best runners alone: the order changes, and no club is marked tied on
-// score.
 func TestTieBreakOrderIsData(t *testing.T) {
 	rb := rulebook(t)
 	rb.TieBreaks = []dm.TieBreak{dm.TieBreakBestRunners}
@@ -322,10 +303,6 @@ func TestTieBreakOrderIsData(t *testing.T) {
 	equal(t, 0, len(d.Standing[0].Placements))
 }
 
-// Two divisions in one competition are two matches on the same courses:
-// each reads the runners of its own clubs and nobody else's. A class the
-// guess leaves out counts once the organiser names a group for it, and a
-// runner with no final result yet is not placed.
 func TestTwoDivisionsAndSavedGroups(t *testing.T) {
 	const classOpen = "Åben 1"
 	cfg := dm.Config{Divisions: []dm.Division{

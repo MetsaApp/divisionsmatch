@@ -15,9 +15,6 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// The rulebooks ship inside the module, one YAML file per version, so a
-// program that imports it needs no files on disk.
-//
 //go:embed rulebooks/*.yml
 var rulebookFiles embed.FS
 
@@ -84,7 +81,6 @@ type RulebookGroup struct {
 	Aliases []string `yaml:"aliases"`
 }
 
-// errRulebook marks every reason a rulebook file is refused.
 var errRulebook = errors.New("divisionsmatch: invalid rulebook")
 
 // Rulebooks is the versions embedded in the module, oldest first.
@@ -191,8 +187,6 @@ func (rb *Rulebook) validate() error {
 	return errors.Join(errs...)
 }
 
-// validateGroup checks one group: a scale a club can score in, and names
-// no other group answers to.
 func (rb *Rulebook) validateGroup(g RulebookGroup, keys map[string]string, fail func(string, ...any)) {
 	if strings.TrimSpace(g.Name) == "" {
 		fail("a group has no name")
@@ -217,9 +211,6 @@ func (rb *Rulebook) validateGroup(g RulebookGroup, keys map[string]string, fail 
 	}
 }
 
-// perClub is how many runners of one club score in a group with the
-// scale given. The small margin keeps a share like 0.5 of 8 at 4 when
-// the multiplication lands a hair under it.
 func (rb *Rulebook) perClub(scale []int) int {
 	return int(math.Floor(float64(len(scale))*rb.ClubLimit + scoreEpsilon))
 }
@@ -269,9 +260,6 @@ func (rb *Rulebook) groupByKey(key string) (string, bool) {
 	return "", false
 }
 
-// groupKey is a class name reduced to what identifies it: upper case,
-// letters and digits only, so the dashes and spaces the spellings differ
-// by fall away.
 func groupKey(name string) string {
 	var b strings.Builder
 	for _, r := range strings.ToUpper(name) {
@@ -282,11 +270,6 @@ func groupKey(name string) string {
 	return b.String()
 }
 
-// normalise puts a config in order: names trimmed, a division with no
-// name and no clubs dropped, a club listed once, the absent clubs among
-// the division's own, and a group the rulebook lacks read as no group. A
-// config is usable after it whatever it held, and the one given is left
-// as it was.
 func (rb *Rulebook) normalise(c Config) Config {
 	out := Config{Divisions: []Division{}, Groups: map[string]string{}}
 	for _, d := range c.Divisions {
@@ -313,8 +296,6 @@ func (rb *Rulebook) normalise(c Config) Config {
 	return out
 }
 
-// cleanNames is a list of names trimmed, without blanks, each once, in
-// the order first given.
 func cleanNames(names []string) []string {
 	out := make([]string, 0, len(names))
 	for _, n := range names {
@@ -326,7 +307,6 @@ func cleanNames(names []string) []string {
 	return out
 }
 
-// compareScore compares two scores within the margin shares can leave.
 func compareScore(a, b float64) int {
 	if math.Abs(a-b) < scoreEpsilon {
 		return 0

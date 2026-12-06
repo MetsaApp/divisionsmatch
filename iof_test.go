@@ -10,12 +10,6 @@ import (
 	dm "github.com/MetsaApp/divisionsmatch"
 )
 
-// runnersOf is the runners of an IOF XML 3.0 ResultList, the way MeOS and
-// O-service export one: each individual runner's class, club, status and
-// finish time. A runner keeps the name the file gives, given and family
-// name joined, which carries a running group's "[g1]" through. Relay
-// results are skipped, and so is a row the file marks as moved to another
-// class.
 func runnersOf(l *iofxml.ResultList) []dm.Runner {
 	var runners []dm.Runner
 	for _, c := range l.ClassResults {
@@ -31,8 +25,6 @@ func runnersOf(l *iofxml.ResultList) []dm.Runner {
 				}
 				r.Status = statusOf(res.Status.Trim())
 				if res.Time != nil && *res.Time > 0 {
-					// A result list prints whole seconds; the standard may
-					// write decimals.
 					r.Time = int(math.Floor(*res.Time))
 				}
 			}
@@ -42,8 +34,6 @@ func runnersOf(l *iofxml.ResultList) []dm.Runner {
 	return runners
 }
 
-// statusOf maps the standard's ResultStatus onto a runner's. Finished is a
-// time not yet confirmed, so it is no final result.
 func statusOf(s iofxml.ResultStatus) dm.Status {
 	switch s {
 	case iofxml.StatusOK:
@@ -69,9 +59,6 @@ func statusOf(s iofxml.ResultStatus) dm.Status {
 	return dm.StatusRunning
 }
 
-// A result list gives every runner with what the divisionsmatch reads:
-// the time in whole seconds, the status mapped, a moved runner left out,
-// a runner with no result still out, and a relay team skipped.
 func TestRunnersOf(t *testing.T) {
 	const doc = `<?xml version="1.0" encoding="UTF-8"?>
 <ResultList xmlns="http://www.orienteering.org/datastandard/3.0" iofVersion="3.0">
