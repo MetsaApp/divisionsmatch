@@ -26,8 +26,8 @@ func TestSeasonClubInOneRound(t *testing.T) {
 	for _, l := range s.Standing {
 		clubs = append(clubs, l.Club)
 	}
-	// Alpha and Gamma have 2 match points each; Gamma won their match.
-	equal(t, []string{"Gamma OK", "Alpha OK", "Beta OK"}, clubs, "season order")
+	equal(t, []string{"Gamma OK", "Alpha OK", "Beta OK"}, clubs,
+		"season order: Alpha and Gamma have 2 match points each, and Gamma won their match")
 	gamma := s.Standing[0]
 	equal(t, dm.ClubStanding{Club: "Gamma OK"}, gamma.Rounds[0], "Gamma's round 1")
 	totals := [3]float64{gamma.ScoreFor, gamma.ScoreAgainst, float64(gamma.MatchPoints)}

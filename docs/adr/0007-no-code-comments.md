@@ -39,7 +39,7 @@ The `/delete-comment` skill in `.claude/skills` repeats the review.
 ## Consequences
 
 When a test's expected number needs explaining, the arithmetic goes in
-the code, for example `8 + 5`. The comments still in the baseline are the
-hand-worked numbers of a few tests. They go down as the tests are
-rewritten. CONTRIBUTING.md no longer asks for comments that explain why.
+the code, for example `8 + 5`, and the reason goes in the assertion
+message, which the test prints when it fails. The baseline is empty: no
+Go file has a code comment, and none can gain one. CONTRIBUTING.md no longer asks for comments that explain why.
 A reason goes in an ADR.

@@ -34,7 +34,9 @@ Two comments excused this, and they were deleted:
 - Compute the club limit as an exact fraction. For example, read
   `club_limit` as a rational, or round the share and check it.
 - Delete `scoreEpsilon` and `compareScore`.
-- Every golden race must still agree. `TestDrawOnThirds` covers thirds.
+- Every golden race must still agree. `TestDrawOnThirds` must still be a
+  draw: its scores are 12 each, but their float64 sums differ, so today only
+  `scoreEpsilon` makes it a draw.
 
 Files: `divisionsmatch.go` (`scoreEpsilon`, `scoreMatch`, `shareTies`,
 `matchPoints`, `byMutualScore`) and `rulebook.go` (`perClub`,
