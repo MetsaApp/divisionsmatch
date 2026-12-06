@@ -32,10 +32,15 @@ tells you how to add one in "Add a race". Use generic runner names only.
 ## Code changes
 
 1. Run `scripts/check.sh` before you open a pull request. It runs
-   golangci-lint, `go vet` and `go test ./...`. GitHub does not run them.
+   golangci-lint, the comment ratchet, `go vet` and `go test ./...`. GitHub
+   does not run them.
 2. Add a test for each change in the calculation.
 3. Calculate the expected numbers in a test by hand from the rules, not from the code.
-4. Write comments that tell why the code does a thing.
+4. Do not write code comments. Put the reason for a non-obvious decision
+   in an ADR in [docs/adr](docs/adr), and record a hack in
+   [docs/debt](docs/debt) instead of a comment that excuses it. Doc comments of exported names, for the
+   API reference, are allowed. `scripts/check.sh` checks this with a
+   ratchet; [ADR 0007](docs/adr/0007-no-code-comments.md) explains it.
 
 Use only the Go standard library and `gopkg.in/yaml.v3` as dependencies.
 

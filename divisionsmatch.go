@@ -62,8 +62,8 @@ type Match struct {
 	HomeScore, AwayScore   float64
 	HomePoints, AwayPoints int
 	// HomeBest and HomeWorst bound the score the home side can still end
-	// on, from the runners still out (see bounds), and the same for the
-	// away side. With nobody out they are the score.
+	// on, from the runners still out, and the same for the away side. With
+	// nobody out they are the score.
 	HomeBest, HomeWorst float64
 	AwayBest, AwayWorst float64
 	// Decided is whether the match points stand whatever the runners still
@@ -104,14 +104,8 @@ type GroupRow struct {
 	Points  []float64
 }
 
-// runningGroup is the rulebook's running group: runners entered together
-// mark it in their names, "[g1]Anna Hansen", and only the fastest of
-// them counts. The timing software has no field for it, so the name is
-// where the mark is read from.
 var runningGroup = regexp.MustCompile(`\[(.*?)\]`)
 
-// scoreEpsilon is the margin two scores are equal within: shares of a
-// scale are averages, which land a third away from a whole number.
 const scoreEpsilon = 1e-6
 
 // Compute decides every division of cfg from the competition's runners.
@@ -127,8 +121,6 @@ func (rb *Rulebook) Compute(cfg Config, runners []Runner) Result {
 	return out
 }
 
-// groupOf is the rulebook group a class counts in under cfg: the group
-// cfg names for it, else the guess from its name.
 func (rb *Rulebook) groupOf(cfg Config, class string) string {
 	if g, saved := cfg.Groups[class]; saved {
 		if _, ok := rb.Group(g); ok {
@@ -139,7 +131,6 @@ func (rb *Rulebook) groupOf(cfg Config, class string) string {
 	return rb.GuessGroup(class)
 }
 
-// groupRunners sorts the runners into their rulebook groups.
 func (rb *Rulebook) groupRunners(cfg Config, runners []Runner) map[string][]indexed {
 	groupOf := map[string]string{}
 	out := map[string][]indexed{}
@@ -185,8 +176,6 @@ func (rb *Rulebook) newDivision(d Division, groups map[string][]indexed) Divisio
 	return out
 }
 
-// divisionRows ranks the group's runners from the division's clubs at the
-// finish among themselves.
 func divisionRows(runners []indexed, clubs []string) []ranked {
 	ours := make([]indexed, 0, len(runners))
 	for _, r := range runners {
@@ -200,12 +189,6 @@ func divisionRows(runners []indexed, clubs []string) []ranked {
 	return rank(ours)
 }
 
-// newGroup gives every match its points in the group. The scoring runners
-// are the placed rows of the clubs that turned up, the first of each
-// running group only; a match reads them in finishing order and hands the
-// scale out one point at a time to the runners whose club still has room.
-// Runners on the same time who both took points share what they took
-// between them.
 func (rb *Rulebook) newGroup(rg RulebookGroup, rows []ranked, absent []string, matches []Match) Group {
 	g := Group{Name: rg.Name, Scale: slices.Clone(rg.Scale), Scores: make([][2]float64, len(matches))}
 	for _, r := range rows {
@@ -233,7 +216,6 @@ func (rb *Rulebook) newGroup(rg RulebookGroup, rows []ranked, absent []string, m
 	return g
 }
 
-// scoreMatch hands the scale out for one match and sums each side.
 func (rb *Rulebook) scoreMatch(rows []GroupRow, mi int, m Match, scale []int) [2]float64 {
 	perClub := rb.perClub(scale)
 	taken := map[string]int{}
@@ -273,8 +255,6 @@ func (rb *Rulebook) scoreMatch(rows []GroupRow, mi int, m Match, scale []int) [2
 	return score
 }
 
-// shareTies averages the points of the scorers on one time: the scale
-// gave them consecutive points in an order the clock did not decide.
 func shareTies(scorers []*GroupRow, mi int) {
 	for i := 0; i < len(scorers); {
 		j := i + 1
@@ -294,8 +274,6 @@ func shareTies(scorers []*GroupRow, mi int) {
 	}
 }
 
-// matchPoints decides a match: a win, a draw, or a walkover to the club
-// that turned up.
 func (rb *Rulebook) matchPoints(m Match) (int, int) {
 	p := rb.MatchPoints
 	switch {
@@ -314,8 +292,6 @@ func (rb *Rulebook) matchPoints(m Match) (int, int) {
 	}
 }
 
-// standing orders the clubs by match points, then separates the clubs
-// level on them with the rulebook's tie-breaks in its order.
 func (rb *Rulebook) standing(d Division, matches []Match, groups []Group) []ClubStanding {
 	rows := make([]ClubStanding, 0, len(d.Clubs))
 	for _, club := range d.Clubs {
@@ -324,8 +300,6 @@ func (rb *Rulebook) standing(d Division, matches []Match, groups []Group) []Club
 	return rb.order(rows, matches, groups)
 }
 
-// order sorts club lines by match points, then separates the clubs level
-// on them with the rulebook's tie-breaks in its order.
 func (rb *Rulebook) order(rows []ClubStanding, matches []Match, groups []Group) []ClubStanding {
 	slices.SortStableFunc(rows, func(a, b ClubStanding) int { return cmp.Compare(b.MatchPoints, a.MatchPoints) })
 	out := make([]ClubStanding, 0, len(rows))
@@ -340,9 +314,6 @@ func (rb *Rulebook) order(rows []ClubStanding, matches []Match, groups []Group) 
 	return out
 }
 
-// breakTies orders clubs level so far with the first tie-break, and the
-// clubs it leaves level with the ones after it. Clubs no tie-break
-// separates keep the division's order.
 func breakTies(level []ClubStanding, tieBreaks []TieBreak, matches []Match, groups []Group) []ClubStanding {
 	if len(level) < 2 || len(tieBreaks) == 0 {
 		return level
@@ -363,8 +334,6 @@ func breakTies(level []ClubStanding, tieBreaks []TieBreak, matches []Match, grou
 	return out
 }
 
-// clubLine sums one club's matches: its match points, and the score it
-// took and had taken against it.
 func clubLine(club string, absent bool, matches []Match) ClubStanding {
 	s := ClubStanding{Club: club, Absent: absent}
 	for _, m := range matches {
@@ -382,9 +351,6 @@ func clubLine(club string, absent bool, matches []Match) ClubStanding {
 	return s
 }
 
-// byMutualScore is the mutual score tie-break: each level club's score in
-// its matches against the others of them, most first, the clubs on one
-// score together.
 func byMutualScore(level []ClubStanding, matches []Match) [][]ClubStanding {
 	clubs := clubsOf(level)
 	rows := slices.Clone(level)
@@ -413,12 +379,6 @@ func byMutualScore(level []ClubStanding, matches []Match) [][]ClubStanding {
 	return parts
 }
 
-// byPlacements is the best runners tie-break: in every group, which of
-// the level clubs the runner in the place named belongs to, among the
-// placed runners of those clubs alone. The clubs with most such groups go
-// first; clubs level on the count are separated by the next place down,
-// and clubs with none of them come last, still level, in the order they
-// were in.
 func byPlacements(place int, level []ClubStanding, groups []Group) [][]ClubStanding {
 	counts := placementCounts(place, level, groups)
 	if len(counts) == 0 {
@@ -451,8 +411,6 @@ func byPlacements(place int, level []ClubStanding, groups []Group) [][]ClubStand
 	return parts
 }
 
-// placementCounts counts, per club, the groups in which the club has the
-// runner in the place named among the placed runners of the clubs given.
 func placementCounts(place int, level []ClubStanding, groups []Group) map[string]int {
 	clubs := clubsOf(level)
 	counts := map[string]int{}
@@ -480,7 +438,6 @@ func clubsOf(rows []ClubStanding) []string {
 	return out
 }
 
-// countsDescending is the distinct counts, most first.
 func countsDescending(counts map[string]int) []int {
 	var out []int
 	for _, n := range counts {

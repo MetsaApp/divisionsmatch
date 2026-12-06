@@ -12,8 +12,6 @@ import (
 	dm "github.com/MetsaApp/divisionsmatch"
 )
 
-// Every embedded rulebook parses and passes its checks: a broken file
-// cannot ship, which is what lets Latest panic on one.
 func TestEmbeddedRulebooksParse(t *testing.T) {
 	versions := dm.Rulebooks()
 	must(t, len(versions) > 0, "no embedded rulebook")
@@ -29,9 +27,6 @@ func TestEmbeddedRulebooksParse(t *testing.T) {
 	must(t, err != nil, "an unknown version is an error")
 }
 
-// The rulebook is the 2025 Danish divisionsmatch rules: a group per
-// rulebook class, each with the points its scoring runners take in
-// finishing order. Half the scale is the most one club can take.
 func TestRulebookPoints(t *testing.T) {
 	rb := rulebook(t)
 	cases := []struct {
@@ -63,8 +58,6 @@ func TestRulebookPoints(t *testing.T) {
 	equal(t, []dm.TieBreak{dm.TieBreakMutualScore, dm.TieBreakBestRunners}, rb.TieBreaks)
 }
 
-// The rulebook lists its groups in one order, the women's then the men's
-// with the beginners first, which is the order a printout shows them in.
 func TestRulebookOrder(t *testing.T) {
 	groups := rulebook(t).Groups
 	names := make([]string, 0, len(groups))
@@ -79,10 +72,6 @@ func TestRulebookOrder(t *testing.T) {
 	equal(t, "H10", names[19])
 }
 
-// A competition's class names are the timing software's, not the
-// rulebook's: "H21-", "H-20", "D 50", "H21-B". The guess pairs the ones
-// that are the same class under a different spelling and leaves the rest
-// to the organiser.
 func TestGuessGroup(t *testing.T) {
 	cases := map[string]string{
 		"H21":      "H21",
@@ -110,9 +99,6 @@ func TestGuessGroup(t *testing.T) {
 	}
 }
 
-// A config is put in order: a division with nothing in it is dropped, a
-// club is listed once and only its own clubs can be absent, and a group
-// the rulebook lacks is no group. The config given is left as it was.
 func TestNormalise(t *testing.T) {
 	in := dm.Config{
 		Divisions: []dm.Division{
@@ -135,9 +121,6 @@ func TestNormalise(t *testing.T) {
 	must(t, empty.Divisions != nil && empty.Groups != nil, "an empty config normalises to empty lists")
 }
 
-// A rulebook file is checked when it is read, so someone who breaks one
-// learns why from the error, not from a wrong standing. Each case is
-// the embedded 2025 file with one change.
 func TestParseRefusesBrokenRulebooks(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("rulebooks", "2025.yml"))
 	if err != nil {
@@ -167,8 +150,6 @@ func TestParseRefusesBrokenRulebooks(t *testing.T) {
 	}
 }
 
-// A rulebook can be read from disk, for a new rulebook version being tried
-// before it is merged.
 func TestLoad(t *testing.T) {
 	rb, err := dm.Load(filepath.Join("rulebooks", "2025.yml"))
 	if err != nil {
@@ -179,8 +160,6 @@ func TestLoad(t *testing.T) {
 	must(t, err != nil, "a missing file is an error")
 }
 
-// The JSON Schema that editors validate a rulebook with names the same
-// keys the Go reader knows, so the two cannot drift apart unseen.
 func TestSchemaMatchesRulebook(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("schema", "rulebook.schema.json"))
 	if err != nil {

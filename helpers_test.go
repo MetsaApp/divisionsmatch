@@ -6,9 +6,6 @@ import (
 	"testing"
 )
 
-// The module keeps to the standard library in its tests too; these are
-// the few assertions the tests need.
-
 func equal(t *testing.T, want, got any, msg ...any) {
 	t.Helper()
 	if !reflect.DeepEqual(want, got) {

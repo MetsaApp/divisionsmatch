@@ -8,12 +8,6 @@ import (
 	dm "github.com/MetsaApp/divisionsmatch"
 )
 
-// While runners are out, every match has a best and a worst score left for
-// each side: the best when the side's runners still out all finish ahead
-// of everyone and the other side's all fail, the worst the other way
-// round. A match is decided when neither extreme changes who wins.
-
-// running is an H21 runner with no result yet.
 func running(club, name string) dm.Runner {
 	return dm.Runner{Name: name, Club: club, Class: classH21, Status: dm.StatusRunning}
 }
@@ -56,8 +50,6 @@ func TestBoundsDecided(t *testing.T) {
 	equal(t, true, m.Decided)
 }
 
-// Nobody out: the bounds are the score and every match is decided, a draw
-// included.
 func TestBoundsAllFinished(t *testing.T) {
 	runners := []dm.Runner{
 		ok(alpha, classH21, "A1", 30*60),
@@ -72,8 +64,6 @@ func TestBoundsAllFinished(t *testing.T) {
 	equal(t, true, m.Decided)
 }
 
-// A walkover is decided before anyone runs: the club that turned up wins,
-// and an absent club's runners are not out for it.
 func TestBoundsWalkover(t *testing.T) {
 	cfg := dm.Config{Divisions: []dm.Division{
 		{Name: "2. division", Clubs: []string{alpha, beta}, Absent: []string{beta}},
@@ -85,9 +75,6 @@ func TestBoundsWalkover(t *testing.T) {
 	equal(t, 0, clubLine(d, beta).Running, "an absent club has nobody out")
 }
 
-// The golden races, with a random share of the results not in yet: the
-// final score lies inside every bound, and a match decided early ends the
-// way it stood.
 func TestBoundsHoldOnGoldenRaces(t *testing.T) {
 	files, err := filepath.Glob(filepath.Join("testdata", "*", "race.yml"))
 	if err != nil {
