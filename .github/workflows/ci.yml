@@ -38,7 +38,7 @@ jobs:
           files=$(git diff --name-only HEAD^1 HEAD)
           printf '%s\n' "$files"
           go=false
-          if printf '%s\n' "$files" | grep -qvE '\.md$|^LICENSE$|^\.claude/|^\.githooks/|^scripts/check\.sh$|^\.release-please-manifest\.json$|^release-please-config\.json$|^\.github/workflows/(pr-title|release-please)\.yml$'; then go=true; fi
+          if printf '%s\n' "$files" | grep -qvE '\.md$|^LICENSE$|^\.claude/|^\.release-please-manifest\.json$|^release-please-config\.json$|^\.github/workflows/(pr-title|release-please)\.yml$'; then go=true; fi
           printf 'go=%s\n' "$go" | tee -a "$GITHUB_OUTPUT"
 
   test:
